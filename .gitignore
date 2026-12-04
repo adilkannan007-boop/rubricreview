@@ -1,0 +1,14 @@
+# Virtual environment & caches
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local secrets & generated SQLite database
+.env
+*.db
+*.sqlite3
+
+# OS / editor noise
+.DS_Store
+Thumbs.db

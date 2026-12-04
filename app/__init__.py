@@ -1,0 +1,1 @@
+"""RubricReview application package."""

@@ -1,0 +1,49 @@
+{
+  "name": "Argumentative Essay",
+  "criteria": [
+    {
+      "id": "thesis",
+      "name": "Thesis clarity",
+      "max_score": 4,
+      "levels": {
+        "4": "Clear, arguable, specific thesis that stakes out a nuanced position",
+        "3": "Clear thesis, slightly broad or lacking full specificity",
+        "2": "Thesis is present but vague, descriptive, or only loosely arguable",
+        "1": "Weak, contradictory, or missing thesis statement"
+      }
+    },
+    {
+      "id": "evidence",
+      "name": "Evidence and reasoning",
+      "max_score": 4,
+      "levels": {
+        "4": "Relevant, specific evidence integrated smoothly with persuasive analysis",
+        "3": "Adequate examples or data with mostly clear explanation",
+        "2": "General or sparse examples with limited explanation linking back to the claim",
+        "1": "Unsupported assertions or little to no relevant evidence"
+      }
+    },
+    {
+      "id": "organization",
+      "name": "Organization and structure",
+      "max_score": 4,
+      "levels": {
+        "4": "Logical progression across distinct paragraphs with purposeful transitions",
+        "3": "Clear paragraph structure with mostly smooth transitions between ideas",
+        "2": "Uneven structure, abrupt shifts, or weak paragraph unity",
+        "1": "Disorganized ideas with minimal paragraphing or missing flow"
+      }
+    },
+    {
+      "id": "language",
+      "name": "Language and conventions",
+      "max_score": 4,
+      "levels": {
+        "4": "Precise academic vocabulary, varied sentences, and virtually error-free prose",
+        "3": "Clear prose with appropriate tone and only minor mechanical slips",
+        "2": "Repetitive phrasing, informal tone, or noticeable grammar errors",
+        "1": "Frequent mechanical errors or unclear phrasing that impedes comprehension"
+      }
+    }
+  ]
+}

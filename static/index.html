@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RubricReview — Evidence-Backed Essay Feedback</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --surface-alt: #f9fafb;
+      --border: #e2e6ed;
+      --text: #18202c;
+      --muted: #5f6b7d;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --approved-bg: #ecfdf5;
+      --approved-border: #a7f3d0;
+      --approved-text: #065f46;
+      --pending-bg: #fffbeb;
+      --pending-border: #fde68a;
+      --pending-text: #92400e;
+      --rejected-bg: #fef2f2;
+      --rejected-border: #fecaca;
+      --rejected-text: #991b1b;
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-text: #9a3412;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .rubric-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow);
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    .alert {
+      display: none;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      font-size: 14px;
+      font-weight: 500;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .alert.show { display: flex; }
+    .alert.error { background: var(--rejected-bg); color: var(--rejected-text); border: 1px solid var(--rejected-border); }
+    .alert.success { background: var(--approved-bg); color: var(--approved-text); border: 1px solid var(--approved-border); }
+    .alert.info { background: var(--primary-soft); color: #1e40af; border: 1px solid #bfdbfe; }
+
+    .alert-close {
+      background: none;
+      border: none;
+      color: inherit;
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--surface-alt); border-color: #cbd5e1; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); border-color: var(--primary-hover); }
+
+    .btn-approve { background: var(--approved-bg); color: var(--approved-text); border-color: var(--approved-border); }
+    .btn-approve:hover:not(:disabled) { background: #d1fae5; }
+
+    .btn-reject { background: var(--rejected-bg); color: var(--rejected-text); border-color: var(--rejected-border); }
+    .btn-reject:hover:not(:disabled) { background: #fee2e2; }
+
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+
+    .progress-bar-wrap {
+      display: none;
+      width: 100%;
+      margin-top: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .progress-bar-wrap.show { display: block; }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .teacher-grid {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .teacher-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .essay-list-header {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .essay-list {
+      list-style: none;
+      margin: 0;
+      padding: 6px;
+      max-height: 75vh;
+      overflow-y: auto;
+    }
+
+    .essay-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      margin-bottom: 4px;
+      transition: background 0.12s ease;
+    }
+
+    .essay-item:hover { background: var(--surface-alt); }
+    .essay-item.active {
+      background: var(--primary-soft);
+      border-color: #bfdbfe;
+    }
+
+    .essay-item-title {
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .essay-item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      gap: 6px;
+    }
+
+    .mini-dots { display: flex; gap: 4px; align-items: center; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot.approved { background: #10b981; }
+    .dot.pending { background: #f59e0b; }
+    .dot.rejected { background: #ef4444; }
+    .dot.ungraded { background: #cbd5e1; }
+
+    .workspace-split {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace-split { grid-template-columns: 1fr; }
+    }
+
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .panel-body { padding: 18px; }
+
+    .essay-text {
+      font-size: 15px;
+      line-height: 1.75;
+      color: #1f2937;
+      white-space: pre-wrap;
+    }
+
+    mark.quote-hl {
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-weight: 500;
+      cursor: help;
+    }
+    mark.hl-0 { background: #fef08a; color: #713f12; }
+    mark.hl-1 { background: #bfdbfe; color: #1e3a8a; }
+    mark.hl-2 { background: #bbf7d0; color: #14532d; }
+    mark.hl-3 { background: #e9d5ff; color: #581c87; }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .legend-chip {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .feedback-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .feedback-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      background: var(--surface);
+    }
+
+    .feedback-card.status-approved { border-left: 4px solid #10b981; }
+    .feedback-card.status-pending { border-left: 4px solid #f59e0b; }
+    .feedback-card.status-rejected { border-left: 4px solid #ef4444; opacity: 0.85; }
+
+    .fb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .fb-criterion {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .score-badge {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #1e293b;
+      color: #fff;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+
+    .status-approved-badge { background: var(--approved-bg); color: var(--approved-text); border: 1px solid var(--approved-border); }
+    .status-pending-badge { background: var(--pending-bg); color: var(--pending-text); border: 1px solid var(--pending-border); }
+    .status-rejected-badge { background: var(--rejected-bg); color: var(--rejected-text); border: 1px solid var(--rejected-border); }
+
+    .verify-ok {
+      font-size: 11px;
+      font-weight: 600;
+      color: #047857;
+      background: #ecfdf5;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .verify-warn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .quote-box {
+      background: var(--surface-alt);
+      border-left: 3px solid #94a3b8;
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+      font-size: 13.5px;
+      color: #334155;
+      font-style: italic;
+      margin: 0 0 10px 0;
+    }
+
+    .fb-comment {
+      font-size: 14px;
+      color: var(--text);
+      margin: 0 0 12px 0;
+    }
+
+    .edited-note {
+      font-size: 12px;
+      color: var(--primary);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .fb-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inline-editor {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .inline-editor label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .inline-editor select,
+    .inline-editor textarea,
+    .select-control {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .chart-card {
+      padding: 20px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 180px 1fr 70px;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 640px) {
+      .bar-row { grid-template-columns: 1fr; gap: 6px; }
+    }
+
+    .bar-label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .bar-track {
+      height: 22px;
+      background: #eef2f7;
+      border-radius: 6px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563eb, #3b82f6);
+      border-radius: 6px;
+      transition: width 0.35s ease;
+    }
+
+    .bar-val {
+      font-size: 13px;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    table.metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+      font-size: 14px;
+    }
+
+    table.metrics-table th,
+    table.metrics-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.metrics-table th {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    input[type="file"].hidden-input { display: none; }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">RR</div>
+        <div>
+          <h1 class="brand-title">RubricReview</h1>
+        </div>
+        <span id="active-rubric-pill" class="rubric-pill">Loading rubric...</span>
+      </div>
+
+      <nav class="tabs" aria-label="Views">
+        <button class="tab-btn active" data-view="teacher">Teacher Review</button>
+        <button class="tab-btn" data-view="student">Student View</button>
+        <button class="tab-btn" data-view="metrics">Metrics &amp; Evaluation</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="alert-box" class="alert" role="alert">
+      <span id="alert-message"></span>
+      <button class="alert-close" onclick="hideAlert()" aria-label="Dismiss">&times;</button>
+    </div>
+
+    <!-- TEACHER VIEW -->
+    <section id="view-teacher" class="view-section active">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button id="btn-grade-all" class="btn btn-primary" onclick="startGradeAll()">
+            Grade all essays
+          </button>
+          <label class="btn" for="upload-essays-input">Upload Essays (.txt, .pdf, .docx)</label>
+          <input id="upload-essays-input" class="hidden-input" type="file" multiple accept=".txt,.pdf,.docx" onchange="handleUploadEssays(this)" />
+
+          <label class="btn" for="upload-rubric-input">Upload Rubric (.json)</label>
+          <input id="upload-rubric-input" class="hidden-input" type="file" accept=".json" onchange="handleUploadRubric(this)" />
+        </div>
+
+        <div class="toolbar-group" style="font-size: 13px; color: var(--muted);">
+          <span id="teacher-summary-stats">0 essays loaded</span>
+        </div>
+
+        <div id="progress-wrap" class="progress-bar-wrap">
+          <div class="progress-meta">
+            <span id="progress-text">Grading...</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="teacher-grid">
+        <aside class="card">
+          <div class="essay-list-header">
+            <span>Essays</span>
+            <span id="essay-count-badge">0</span>
+          </div>
+          <ul id="teacher-essay-list" class="essay-list"></ul>
+        </aside>
+
+        <div id="teacher-detail-area" class="workspace-split">
+          <div class="card">
+            <div class="panel-header">
+              <div>
+                <h2 id="detail-student-label" class="panel-title">Select an essay</h2>
+                <div id="detail-word-count" style="font-size:12px; color:var(--muted);"></div>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button id="btn-grade-one" class="btn btn-sm" onclick="gradeCurrentEssay()" disabled>
+                  Grade this essay
+                </button>
+                <button id="btn-delete-essay" class="btn btn-reject btn-sm" onclick="deleteCurrentEssay()" disabled>
+                  Delete essay
+                </button>
+              </div>
+            </div>
+            <div class="panel-body">
+              <div id="quote-legend" class="legend-row"></div>
+              <div id="detail-essay-text" class="essay-text">
+                Select an essay on the left to read it and review rubric feedback.
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="panel-header">
+              <h2 class="panel-title">Rubric Feedback</h2>
+              <span id="detail-approval-summary" style="font-size:12px; color:var(--muted);"></span>
+            </div>
+            <div id="detail-feedback-list" class="panel-body feedback-list">
+              <div class="empty-state">No essay selected.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDENT VIEW -->
+    <section id="view-student" class="view-section">
+      <div class="toolbar">
+        <div class="toolbar-group" style="flex:1; max-width: 420px;">
+          <label for="student-essay-select" style="font-size:13px; font-weight:600; white-space:nowrap;">Choose essay:</label>
+          <select id="student-essay-select" class="select-control" onchange="loadStudentEssay(this.value)"></select>
+        </div>
+        <div style="font-size:13px; color:var(--muted);">
+          Students only see feedback marked <strong>Approved</strong> by the teacher.
+        </div>
+      </div>
+
+      <div class="workspace-split">
+        <div class="card">
+          <div class="panel-header">
+            <h2 id="student-essay-title" class="panel-title">Essay</h2>
+            <span id="student-rubric-name" class="rubric-pill"></span>
+          </div>
+          <div class="panel-body">
+            <div id="student-essay-text" class="essay-text"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="panel-header">
+            <h2 class="panel-title">Approved Teacher Feedback</h2>
+            <span id="student-total-score" class="score-badge" style="display:none;"></span>
+          </div>
+          <div id="student-feedback-list" class="panel-body feedback-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- METRICS VIEW -->
+    <section id="view-metrics" class="view-section">
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <button class="btn btn-primary" onclick="loadMetrics()">Refresh Metrics</button>
+          <label class="btn" for="upload-human-csv">Upload human_scores.csv</label>
+          <input id="upload-human-csv" class="hidden-input" type="file" accept=".csv" onchange="handleUploadHumanScores(this)" />
+        </div>
+        <div id="metrics-pairs-note" style="font-size:13px; color:var(--muted);"></div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Exact Agreement</div>
+          <div id="kpi-exact" class="kpi-value">--</div>
+          <div class="kpi-sub">Share of identical AI &amp; human scores</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Within-One Agreement</div>
+          <div id="kpi-within-one" class="kpi-value">--</div>
+          <div class="kpi-sub">Share where |AI - human| &le; 1</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Quadratic Weighted Kappa</div>
+          <div id="kpi-qwk" class="kpi-value">--</div>
+          <div id="kpi-qwk-note" class="kpi-sub">Chance-corrected ordinal agreement</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Teacher Edit Rate</div>
+          <div id="kpi-edit-rate" class="kpi-value">--</div>
+          <div class="kpi-sub">Share of feedback edited by teacher</div>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <h2 class="panel-title" style="margin-bottom: 16px;">Exact Agreement by Criterion</h2>
+        <div id="metrics-chart-container">
+          <div class="empty-state">Grade essays to view criterion-level agreement metrics.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      rubric: null,
+      essays: [],
+      selectedEssayId: null,
+      editingFeedbackId: null,
+      pollTimer: null,
+    };
+
+    // --- Utilities ---
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showAlert(message, type = "error") {
+      const box = document.getElementById("alert-box");
+      const msg = document.getElementById("alert-message");
+      box.className = `alert show ${type}`;
+      msg.textContent = message;
+    }
+
+    function hideAlert() {
+      document.getElementById("alert-box").className = "alert";
+    }
+
+    async function apiFetch(url, options = {}) {
+      const resp = await fetch(url, options);
+      let data = null;
+      const contentType = resp.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        data = await resp.json();
+      } else {
+        const txt = await resp.text();
+        if (!resp.ok) throw new Error(txt || `Request failed (${resp.status})`);
+        return txt;
+      }
+      if (!resp.ok) {
+        const detail = data && data.detail
+          ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail))
+          : `Request failed with status ${resp.status}`;
+        throw new Error(detail);
+      }
+      return data;
+    }
+
+    // --- Tab switching ---
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".view-section").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        const view = btn.dataset.view;
+        document.getElementById(`view-${view}`).classList.add("active");
+        if (view === "student") {
+          populateStudentDropdown();
+        } else if (view === "metrics") {
+          loadMetrics();
+        }
+      });
+    });
+
+    // --- Quote highlighting in essay text ---
+    function buildQuoteRegex(quote) {
+      const trimmed = (quote || "").trim();
+      if (!trimmed) return null;
+      const tokens = trimmed.split(/\s+/).map((tok) =>
+        tok
+          .replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+          .replace(/['\u2018\u2019]/g, "['\u2018\u2019]")
+          .replace(/["\u201c\u201d]/g, '["\u201c\u201d]')
+      );
+      return new RegExp(tokens.join("\\s+"));
+    }
+
+    function renderHighlightedEssay(text, feedbackItems) {
+      const matches = [];
+      (feedbackItems || []).forEach((fb, idx) => {
+        if (!fb.verified || !fb.quote) return;
+        const regex = buildQuoteRegex(fb.quote);
+        if (!regex) return;
+        const m = regex.exec(text);
+        if (m) {
+          matches.push({
+            start: m.index,
+            end: m.index + m[0].length,
+            colorIdx: idx % 4,
+            label: fb.criterion_name || fb.criterion_id,
+          });
+        }
+      });
+
+      if (matches.length === 0) {
+        return escapeHtml(text);
+      }
+
+      // Sort and drop overlapping spans so HTML tags stay cleanly nested
+      matches.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+      const nonOverlapping = [];
+      let cursor = 0;
+      for (const m of matches) {
+        if (m.start >= cursor) {
+          nonOverlapping.push(m);
+          cursor = m.end;
+        }
+      }
+
+      let html = "";
+      let pos = 0;
+      for (const m of nonOverlapping) {
+        html += escapeHtml(text.slice(pos, m.start));
+        html += `<mark class="quote-hl hl-${m.colorIdx}" title="Evidence for ${escapeHtml(m.label)}">${escapeHtml(text.slice(m.start, m.end))}</mark>`;
+        pos = m.end;
+      }
+      html += escapeHtml(text.slice(pos));
+      return html;
+    }
+
+    // --- Initial data loading ---
+    async function loadInitialData() {
+      try {
+        const [rubric, essays] = await Promise.all([
+          apiFetch("/rubric").catch(() => null),
+          apiFetch("/review"),
+        ]);
+        state.rubric = rubric;
+        state.essays = essays;
+        if (rubric) {
+          document.getElementById("active-rubric-pill").textContent = rubric.name;
+        }
+        if (state.essays.length > 0 && !state.selectedEssayId) {
+          state.selectedEssayId = state.essays[0].id;
+        }
+        renderTeacherList();
+        renderSelectedEssay();
+        checkProgressOnce();
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    async function refreshReview() {
+      state.essays = await apiFetch("/review");
+      if (state.essays.length === 0) {
+        state.selectedEssayId = null;
+      } else if (!state.essays.some((e) => e.id === state.selectedEssayId)) {
+        state.selectedEssayId = state.essays[0].id;
+      }
+      renderTeacherList();
+      renderSelectedEssay();
+    }
+
+    function renderTeacherList() {
+      const listEl = document.getElementById("teacher-essay-list");
+      document.getElementById("essay-count-badge").textContent = state.essays.length;
+
+      let gradedCount = 0;
+      let approvedCount = 0;
+      let totalFeedback = 0;
+      state.essays.forEach((e) => {
+        if (e.feedback.length > 0) gradedCount += 1;
+        e.feedback.forEach((f) => {
+          totalFeedback += 1;
+          if (f.status === "approved") approvedCount += 1;
+        });
+      });
+      document.getElementById("teacher-summary-stats").textContent =
+        `${state.essays.length} essays • ${gradedCount} graded • ${approvedCount}/${totalFeedback} feedback approved`;
+
+      if (state.essays.length === 0) {
+        listEl.innerHTML = `<li class="empty-state">No essays uploaded yet.</li>`;
+        return;
+      }
+
+      listEl.innerHTML = state.essays.map((essay) => {
+        const activeClass = essay.id === state.selectedEssayId ? "active" : "";
+        let dots = "";
+        if (essay.feedback.length === 0) {
+          dots = `<span class="dot ungraded" title="Not graded yet"></span>`;
+        } else {
+          dots = essay.feedback.map((f) =>
+            `<span class="dot ${escapeHtml(f.status)}" title="${escapeHtml(f.criterion_name)}: ${escapeHtml(f.status)}"></span>`
+          ).join("");
+        }
+
+        const totalScore = essay.feedback.reduce(
+          (acc, f) => acc + (f.teacher_score !== null ? f.teacher_score : f.ai_score),
+          0
+        );
+        const maxTotal = essay.feedback.reduce((acc, f) => acc + f.max_score, 0);
+        const scoreLabel = essay.feedback.length > 0 ? `${totalScore}/${maxTotal}` : "Ungraded";
+
+        return `
+          <li class="essay-item ${activeClass}" onclick="selectEssay(${essay.id})">
+            <div class="essay-item-title">${escapeHtml(essay.student_label)}</div>
+            <div class="essay-item-meta">
+              <div class="mini-dots">${dots}</div>
+              <span>${escapeHtml(scoreLabel)}</span>
+            </div>
+          </li>
+        `;
+      }).join("");
+    }
+
+    function selectEssay(essayId) {
+      state.selectedEssayId = essayId;
+      state.editingFeedbackId = null;
+      renderTeacherList();
+      renderSelectedEssay();
+    }
+
+    function renderSelectedEssay() {
+      const essay = state.essays.find((e) => e.id === state.selectedEssayId);
+      const gradeOneBtn = document.getElementById("btn-grade-one");
+      const deleteEssayBtn = document.getElementById("btn-delete-essay");
+      const legendEl = document.getElementById("quote-legend");
+      const textEl = document.getElementById("detail-essay-text");
+      const fbEl = document.getElementById("detail-feedback-list");
+
+      if (!essay) {
+        gradeOneBtn.disabled = true;
+        deleteEssayBtn.disabled = true;
+        document.getElementById("detail-student-label").textContent = "Select an essay";
+        document.getElementById("detail-word-count").textContent = "";
+        document.getElementById("detail-approval-summary").textContent = "";
+        legendEl.innerHTML = "";
+        textEl.textContent = "Select an essay on the left to review it.";
+        fbEl.innerHTML = `<div class="empty-state">No essay selected.</div>`;
+        return;
+      }
+
+      gradeOneBtn.disabled = false;
+      deleteEssayBtn.disabled = false;
+      const words = essay.text.trim() ? essay.text.trim().split(/\s+/).length : 0;
+      document.getElementById("detail-student-label").textContent = essay.student_label;
+      document.getElementById("detail-word-count").textContent = `${words} words • Essay ID #${essay.id}`;
+
+      const legendColors = ["#fef08a", "#bfdbfe", "#bbf7d0", "#e9d5ff"];
+      legendEl.innerHTML = essay.feedback
+        .filter((f) => f.verified)
+        .map((f, idx) =>
+          `<span class="legend-chip" style="background:${legendColors[idx % 4]}">${escapeHtml(f.criterion_name)}</span>`
+        ).join("");
+
+      textEl.innerHTML = renderHighlightedEssay(essay.text, essay.feedback);
+
+      if (essay.feedback.length === 0) {
+        document.getElementById("detail-approval-summary").textContent = "Not yet graded";
+        fbEl.innerHTML = `
+          <div class="empty-state">
+            This essay has not been scored yet. Click <strong>Grade this essay</strong> or <strong>Grade all essays</strong>.
+          </div>`;
+        return;
+      }
+
+      const approvedCount = essay.feedback.filter((f) => f.status === "approved").length;
+      document.getElementById("detail-approval-summary").textContent =
+        `${approvedCount} of ${essay.feedback.length} approved`;
+
+      fbEl.innerHTML = essay.feedback.map((fb) => renderFeedbackCard(fb)).join("");
+    }
+
+    function renderFeedbackCard(fb) {
+      const effectiveScore = fb.teacher_score !== null ? fb.teacher_score : fb.ai_score;
+      const effectiveComment = fb.teacher_comment !== null && fb.teacher_comment.trim()
+        ? fb.teacher_comment
+        : fb.ai_comment;
+      const wasEdited = (fb.teacher_score !== null && fb.teacher_score !== fb.ai_score) ||
+        (fb.teacher_comment !== null && fb.teacher_comment.trim() !== "" && fb.teacher_comment.trim() !== fb.ai_comment.trim());
+
+      const verifyBanner = fb.verified
+        ? `<span class="verify-ok">&#10003; Quote verified</span>`
+        : ``;
+
+      const unverifiedWarning = !fb.verified
+        ? `<div class="verify-warn">&#9888; Unverified quote: this quote did not match verbatim in the essay. Please verify before approving.</div>`
+        : ``;
+
+      const isEditing = state.editingFeedbackId === fb.id;
+      let scoreOptions = "";
+      for (let s = 1; s <= fb.max_score; s++) {
+        scoreOptions += `<option value="${s}" ${s === effectiveScore ? "selected" : ""}>${s} / ${fb.max_score}</option>`;
+      }
+
+      const editorHtml = isEditing
+        ? `
+          <div class="inline-editor">
+            <div>
+              <label for="edit-score-${fb.id}">Teacher score</label>
+              <select id="edit-score-${fb.id}">${scoreOptions}</select>
+            </div>
+            <div>
+              <label for="edit-comment-${fb.id}">Teacher comment</label>
+              <textarea id="edit-comment-${fb.id}" rows="3">${escapeHtml(effectiveComment)}</textarea>
+            </div>
+            <div class="fb-actions">
+              <button class="btn btn-primary btn-sm" onclick="saveEdit(${fb.id})">Save &amp; Approve</button>
+              <button class="btn btn-sm" onclick="cancelEdit()">Cancel</button>
+            </div>
+          </div>
+        `
+        : "";
+
+      return `
+        <div class="feedback-card status-${escapeHtml(fb.status)}">
+          <div class="fb-top">
+            <span class="fb-criterion">${escapeHtml(fb.criterion_name)}</span>
+            <div class="badges">
+              ${verifyBanner}
+              <span class="score-badge">${effectiveScore} / ${fb.max_score}</span>
+              <span class="status-badge status-${escapeHtml(fb.status)}-badge">${escapeHtml(fb.status)}</span>
+            </div>
+          </div>
+          ${unverifiedWarning}
+          ${wasEdited ? `<div class="edited-note">Teacher edited (AI originally scored ${fb.ai_score}/${fb.max_score})</div>` : ""}
+          <blockquote class="quote-box">"${escapeHtml(fb.quote || "No quote provided")}"</blockquote>
+          <p class="fb-comment">${escapeHtml(effectiveComment)}</p>
+          <div class="fb-actions">
+            <button class="btn btn-approve btn-sm" onclick="patchFeedback(${fb.id}, 'approve')" ${fb.status === "approved" && !isEditing ? "disabled" : ""}>Approve</button>
+            <button class="btn btn-sm" onclick="startEdit(${fb.id})">Edit</button>
+            <button class="btn btn-reject btn-sm" onclick="patchFeedback(${fb.id}, 'reject')" ${fb.status === "rejected" ? "disabled" : ""}>Reject</button>
+          </div>
+          ${editorHtml}
+        </div>
+      `;
+    }
+
+    function startEdit(feedbackId) {
+      state.editingFeedbackId = feedbackId;
+      renderSelectedEssay();
+    }
+
+    function cancelEdit() {
+      state.editingFeedbackId = null;
+      renderSelectedEssay();
+    }
+
+    async function saveEdit(feedbackId) {
+      const scoreEl = document.getElementById(`edit-score-${feedbackId}`);
+      const commentEl = document.getElementById(`edit-comment-${feedbackId}`);
+      try {
+        hideAlert();
+        await apiFetch(`/feedback/${feedbackId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "edit",
+            teacher_score: Number(scoreEl.value),
+            teacher_comment: commentEl.value,
+          }),
+        });
+        state.editingFeedbackId = null;
+        await refreshReview();
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    async function patchFeedback(feedbackId, action) {
+      try {
+        hideAlert();
+        await apiFetch(`/feedback/${feedbackId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        });
+        await refreshReview();
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    async function gradeCurrentEssay() {
+      if (!state.selectedEssayId) return;
+      const btn = document.getElementById("btn-grade-one");
+      btn.disabled = true;
+      btn.textContent = "Grading...";
+      try {
+        hideAlert();
+        await apiFetch(`/grade/${state.selectedEssayId}`, { method: "POST" });
+        await refreshReview();
+        showAlert("Essay scored. Feedback saved as pending for teacher review.", "success");
+      } catch (err) {
+        showAlert(err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Grade this essay";
+      }
+    }
+
+    async function deleteCurrentEssay() {
+      const essay = state.essays.find((e) => e.id === state.selectedEssayId);
+      if (!essay) return;
+      if (!confirm(`Delete "${essay.student_label}" and all of its feedback?`)) return;
+
+      const btn = document.getElementById("btn-delete-essay");
+      btn.disabled = true;
+      try {
+        hideAlert();
+        await apiFetch(`/essays/${essay.id}`, { method: "DELETE" });
+        state.editingFeedbackId = null;
+        await refreshReview();
+        showAlert(`Deleted "${essay.student_label}".`, "success");
+      } catch (err) {
+        showAlert(err.message, "error");
+        btn.disabled = false;
+      }
+    }
+
+    async function startGradeAll() {
+      try {
+        hideAlert();
+        const prog = await apiFetch("/grade-all", { method: "POST" });
+        updateProgressUI(prog);
+        startPollingProgress();
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    function updateProgressUI(prog) {
+      const wrap = document.getElementById("progress-wrap");
+      const btn = document.getElementById("btn-grade-all");
+      if (prog.running) {
+        wrap.classList.add("show");
+        btn.disabled = true;
+        const currentNum = Math.min(prog.completed + 1, prog.total || 1);
+        const pct = prog.total > 0 ? Math.round((prog.completed / prog.total) * 100) : 0;
+        const label = prog.current_student_label ? ` — ${prog.current_student_label}` : "";
+        document.getElementById("progress-text").textContent =
+          `Grading essay ${currentNum} of ${prog.total}${label}`;
+        document.getElementById("progress-pct").textContent = `${pct}%`;
+        document.getElementById("progress-fill").style.width = `${pct}%`;
+      } else {
+        btn.disabled = false;
+        wrap.classList.remove("show");
+      }
+    }
+
+    function startPollingProgress() {
+      if (state.pollTimer) clearInterval(state.pollTimer);
+      state.pollTimer = setInterval(async () => {
+        try {
+          const prog = await apiFetch("/progress");
+          updateProgressUI(prog);
+          await refreshReview();
+          if (!prog.running) {
+            clearInterval(state.pollTimer);
+            state.pollTimer = null;
+            if (prog.errors && prog.errors.length > 0) {
+              showAlert(`Completed with errors: ${prog.errors.join("; ")}`, "error");
+            } else if (prog.total > 0) {
+              showAlert(`Finished grading all ${prog.total} essays. Ready for teacher review.`, "success");
+            }
+          }
+        } catch (err) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+          showAlert(err.message, "error");
+        }
+      }, 600);
+    }
+
+    async function checkProgressOnce() {
+      try {
+        const prog = await apiFetch("/progress");
+        if (prog.running) {
+          updateProgressUI(prog);
+          startPollingProgress();
+        }
+      } catch (_) {}
+    }
+
+    // --- File uploads ---
+    async function handleUploadEssays(input) {
+      if (!input.files || input.files.length === 0) return;
+      const form = new FormData();
+      for (const file of input.files) {
+        form.append("files", file);
+      }
+      try {
+        hideAlert();
+        const res = await apiFetch("/essays", { method: "POST", body: form });
+        await refreshReview();
+        if (res.essays && res.essays.length > 0) {
+          selectEssay(res.essays[res.essays.length - 1].id);
+        }
+        showAlert(`Uploaded ${res.uploaded} essay(s).`, "success");
+      } catch (err) {
+        showAlert(err.message, "error");
+      } finally {
+        input.value = "";
+      }
+    }
+
+    async function handleUploadRubric(input) {
+      if (!input.files || input.files.length === 0) return;
+      const form = new FormData();
+      form.append("file", input.files[0]);
+      try {
+        hideAlert();
+        const rubric = await apiFetch("/rubric", { method: "POST", body: form });
+        state.rubric = rubric;
+        document.getElementById("active-rubric-pill").textContent = rubric.name;
+        await refreshReview();
+        showAlert(`Rubric updated to "${rubric.name}".`, "success");
+      } catch (err) {
+        showAlert(err.message, "error");
+      } finally {
+        input.value = "";
+      }
+    }
+
+    async function handleUploadHumanScores(input) {
+      if (!input.files || input.files.length === 0) return;
+      const form = new FormData();
+      form.append("file", input.files[0]);
+      try {
+        hideAlert();
+        const res = await apiFetch("/human-scores", { method: "POST", body: form });
+        await loadMetrics();
+        showAlert(`Loaded ${res.loaded} human score rows.`, "success");
+      } catch (err) {
+        showAlert(err.message, "error");
+      } finally {
+        input.value = "";
+      }
+    }
+
+    // --- Student View ---
+    async function populateStudentDropdown() {
+      try {
+        if (state.essays.length === 0) {
+          state.essays = await apiFetch("/review");
+        }
+        const sel = document.getElementById("student-essay-select");
+        if (state.essays.length === 0) {
+          sel.innerHTML = `<option value="">No essays available</option>`;
+          return;
+        }
+        const prev = sel.value || state.selectedEssayId || state.essays[0].id;
+        sel.innerHTML = state.essays.map((e) =>
+          `<option value="${e.id}">${escapeHtml(e.student_label)}</option>`
+        ).join("");
+        sel.value = state.essays.some((e) => String(e.id) === String(prev)) ? prev : state.essays[0].id;
+        await loadStudentEssay(sel.value);
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    async function loadStudentEssay(essayId) {
+      if (!essayId) return;
+      try {
+        hideAlert();
+        const data = await apiFetch(`/student/${essayId}`);
+        document.getElementById("student-essay-title").textContent = data.student_label;
+        document.getElementById("student-rubric-name").textContent = data.rubric_name;
+        document.getElementById("student-essay-text").innerHTML = renderHighlightedEssay(data.text, data.feedback);
+
+        const totalBadge = document.getElementById("student-total-score");
+        const listEl = document.getElementById("student-feedback-list");
+
+        if (!data.feedback || data.feedback.length === 0) {
+          totalBadge.style.display = "none";
+          listEl.innerHTML = `
+            <div class="empty-state">
+              No feedback has been approved for this essay yet. Check back once your teacher finishes reviewing.
+            </div>`;
+          return;
+        }
+
+        const sum = data.feedback.reduce((acc, f) => acc + f.score, 0);
+        const max = data.feedback.reduce((acc, f) => acc + f.max_score, 0);
+        totalBadge.style.display = "inline-block";
+        totalBadge.textContent = `Approved Total: ${sum} / ${max}`;
+
+        listEl.innerHTML = data.feedback.map((item) => `
+          <div class="feedback-card status-approved">
+            <div class="fb-top">
+              <span class="fb-criterion">${escapeHtml(item.criterion_name)}</span>
+              <div class="badges">
+                ${item.verified ? `<span class="verify-ok">&#10003; Verified evidence</span>` : ""}
+                <span class="score-badge">${item.score} / ${item.max_score}</span>
+              </div>
+            </div>
+            <blockquote class="quote-box">"${escapeHtml(item.quote)}"</blockquote>
+            <p class="fb-comment">${escapeHtml(item.comment)}</p>
+          </div>
+        `).join("");
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    // --- Metrics View ---
+    function fmtPct(val) {
+      if (val === null || val === undefined) return "--";
+      return `${(val * 100).toFixed(1)}%`;
+    }
+
+    function qwkLabel(val) {
+      if (val === null || val === undefined) return "Not enough score variance yet";
+      if (val >= 0.81) return "Almost perfect agreement";
+      if (val >= 0.61) return "Substantial agreement";
+      if (val >= 0.41) return "Moderate agreement";
+      if (val >= 0.21) return "Fair agreement";
+      return "Slight or poor agreement";
+    }
+
+    async function loadMetrics() {
+      try {
+        hideAlert();
+        const m = await apiFetch("/evaluate");
+        document.getElementById("metrics-pairs-note").textContent =
+          `Comparing ${m.total_pairs} AI-to-human score pair(s)`;
+
+        document.getElementById("kpi-exact").textContent = m.total_pairs ? fmtPct(m.exact_agreement) : "--";
+        document.getElementById("kpi-within-one").textContent = m.total_pairs ? fmtPct(m.within_one) : "--";
+        document.getElementById("kpi-qwk").textContent = m.qwk !== null ? m.qwk.toFixed(3) : "--";
+        document.getElementById("kpi-qwk-note").textContent = qwkLabel(m.qwk);
+        document.getElementById("kpi-edit-rate").textContent = m.teacher_edit_rate !== null ? fmtPct(m.teacher_edit_rate) : "--";
+
+        const chartEl = document.getElementById("metrics-chart-container");
+        if (!m.per_criterion || m.per_criterion.length === 0) {
+          chartEl.innerHTML = `<div class="empty-state">No matched AI and human scores yet. Click <strong>Grade all essays</strong> in Teacher Review, then refresh metrics.</div>`;
+          return;
+        }
+
+        const barsHtml = m.per_criterion.map((c) => {
+          const pct = Math.round(c.exact_agreement * 100);
+          return `
+            <div class="bar-row">
+              <div class="bar-label">${escapeHtml(c.criterion_name)}</div>
+              <div class="bar-track" title="Exact: ${pct}% | Within-1: ${Math.round(c.within_one * 100)}%">
+                <div class="bar-fill" style="width:${pct}%"></div>
+              </div>
+              <div class="bar-val">${pct}%</div>
+            </div>
+          `;
+        }).join("");
+
+        const rowsHtml = m.per_criterion.map((c) => `
+          <tr>
+            <td>${escapeHtml(c.criterion_name)}</td>
+            <td>${c.count}</td>
+            <td>${fmtPct(c.exact_agreement)}</td>
+            <td>${fmtPct(c.within_one)}</td>
+          </tr>
+        `).join("");
+
+        chartEl.innerHTML = `
+          ${barsHtml}
+          <table class="metrics-table">
+            <thead>
+              <tr>
+                <th>Criterion</th>
+                <th>Pairs</th>
+                <th>Exact Agreement</th>
+                <th>Within-One Agreement</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      } catch (err) {
+        showAlert(err.message, "error");
+      }
+    }
+
+    loadInitialData();
+  </script>
+</body>
+</html>
